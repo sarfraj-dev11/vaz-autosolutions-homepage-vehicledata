@@ -1,0 +1,181 @@
+<div id="vaz-home-filter" class="vaz-premium-filter">
+    <div class="vaz-filter-inner">
+        <div class="vaz-input-group">
+            <label>Make</label>
+            <div class="vaz-custom-select" id="vaz-make-wrapper">
+                <div class="vaz-select-trigger" data-default="Select Make">Select Make</div>
+                <div class="vaz-options-container">
+                    <input type="text" class="vaz-search-input" placeholder="Search Make..." autocomplete="off">
+                    <div class="vaz-options-list" id="vaz-make-list"></div>
+                </div>
+            </div>
+            <input type="hidden" id="vaz-make-select">
+        </div>
+
+        <div class="vaz-input-group">
+            <label>Model</label>
+            <div class="vaz-custom-select disabled" id="vaz-model-wrapper">
+                <div class="vaz-select-trigger" data-default="Select Model">Select Model</div>
+                <div class="vaz-options-container">
+                    <input type="text" class="vaz-search-input" placeholder="Search Model..." autocomplete="off">
+                    <div class="vaz-options-list" id="vaz-model-list"></div>
+                </div>
+            </div>
+            <input type="hidden" id="vaz-model-select">
+        </div>
+
+        <div class="vaz-input-group">
+            <label>Year</label>
+            <div class="vaz-custom-select disabled" id="vaz-year-wrapper">
+                <div class="vaz-select-trigger" data-default="Select Year">Select Year</div>
+                <div class="vaz-options-container">
+                    <input type="text" class="vaz-search-input" placeholder="Search Year..." autocomplete="off">
+                    <div class="vaz-options-list" id="vaz-year-list"></div>
+                </div>
+            </div>
+            <input type="hidden" id="vaz-year-select">
+        </div>
+
+        <div class="vaz-input-group action">
+            <button id="vaz-search-submit">FIND MY PART</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .vaz-premium-filter { background: #014aaa; padding: 25px; border-radius: 10px; font-family: 'Segoe UI', Arial, sans-serif; position: relative; z-index: 10; }
+    .vaz-filter-inner { display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end; }
+    .vaz-input-group { flex: 1; min-width: 180px; position: relative; }
+    .vaz-input-group label { color: #ffb400; font-size: 11px; font-weight: bold; display: block; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+    
+    .vaz-custom-select { position: relative; background: #fff; border-radius: 4px; cursor: pointer; user-select: none; }
+    .vaz-select-trigger { height: 45px; line-height: 45px; padding: 0 30px 0 15px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vaz-select-trigger:after { content: '▼'; position: absolute; right: 12px; font-size: 10px; color: #888; transition: 0.3s; }
+    .vaz-custom-select.active .vaz-select-trigger:after { transform: rotate(180deg); }
+    
+    .vaz-options-container { 
+        display: none; position: absolute; top: 100%; left: 0; right: 0; 
+        background: #fff; border: 1px solid #ccc; z-index: 99999; border-radius: 0 0 4px 4px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); 
+    }
+    .vaz-custom-select.active .vaz-options-container { display: block; }
+    
+    .vaz-search-input { width: 100%; padding: 12px; border: none; border-bottom: 1px solid #eee; outline: none !important; box-sizing: border-box; font-size: 14px; }
+    .vaz-options-list { max-height: 250px; overflow-y: auto; }
+    .vaz-option-item { padding: 10px 15px; font-size: 14px; color: #333; cursor: pointer !important; }
+    .vaz-option-item:hover { background: #f1f1f1; color: #014aaa; }
+    
+    .vaz-custom-select.disabled { opacity: 0.6; pointer-events: none; background: #f9f9f9; }
+    
+    #vaz-search-submit { width: 100%; height: 45px; background: #ffb400; color: #000; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; transition: 0.2s; }
+    #vaz-search-submit:hover { background: #e6a200; }
+
+    @media (max-width: 768px) { .vaz-filter-inner { flex-direction: column; } .vaz-input-group { min-width: 100%; } }
+</style>
+
+<script>
+jQuery(document).ready(function($) {
+    const jsonUrl = 'https://raw.githubusercontent.com/sarfraj-dev11/vaz-autosolutions-homepage-vehicledata/main/vehicle_data.json';
+    let vehicleData = {};
+
+    // 1. Initialize Data
+    $.getJSON(jsonUrl, function(data) {
+        vehicleData = data;
+        renderList('#vaz-make-list', Object.keys(data).sort());
+    });
+
+    // 2. Dropdown Toggle Logic
+    $('.vaz-select-trigger').on('click', function(e) {
+        e.stopPropagation();
+        const wrapper = $(this).parent();
+        $('.vaz-custom-select').not(wrapper).removeClass('active');
+        wrapper.toggleClass('active');
+        if(wrapper.hasClass('active')) {
+            wrapper.find('.vaz-search-input').val('').trigger('keyup').focus();
+        }
+    });
+
+    // 3. Prevent closure when clicking search input
+    $('.vaz-search-input').on('click', (e) => e.stopPropagation());
+
+    // 4. Global Close
+    $(document).on('click', () => $('.vaz-custom-select').removeClass('active'));
+
+    // 5. Search Filtering Logic
+    $('.vaz-search-input').on('keyup', function() {
+        const val = $(this).val().toLowerCase();
+        $(this).next('.vaz-options-list').find('.vaz-option-item').each(function() {
+            $(this).toggle($(this).text().toLowerCase().indexOf(val) > -1);
+        });
+    });
+
+    // 6. Selection Logic (Using Event Delegation for Clickability)
+    $(document).on('click', '.vaz-option-item', function(e) {
+        e.stopPropagation();
+        const val = $(this).data('value');
+        const wrapper = $(this).closest('.vaz-custom-select');
+        
+        wrapper.find('.vaz-select-trigger').text(val);
+        wrapper.next('input[type="hidden"]').val(val).trigger('change');
+        wrapper.removeClass('active');
+    });
+
+    // 7. Cascading Logic
+    $('#vaz-make-select').on('change', function() {
+        const make = $(this).val();
+        resetDropdown('#vaz-model-wrapper');
+        resetDropdown('#vaz-year-wrapper');
+        if (make && vehicleData[make]) {
+            $('#vaz-model-wrapper').removeClass('disabled');
+            renderList('#vaz-model-list', Object.keys(vehicleData[make]).sort());
+        }
+    });
+
+    $('#vaz-model-select').on('change', function() {
+        const make = $('#vaz-make-select').val();
+        const model = $(this).val();
+        resetDropdown('#vaz-year-wrapper');
+        if (make && model && vehicleData[make][model]) {
+            $('#vaz-year-wrapper').removeClass('disabled');
+            renderList('#vaz-year-list', vehicleData[make][model]);
+        }
+    });
+
+    // Helper Functions
+    function renderList(listId, items) {
+        const $list = $(listId);
+        $list.empty();
+        items.forEach(item => {
+            $list.append(`<div class="vaz-option-item" data-value="${item}">${item}</div>`);
+        });
+    }
+
+    function resetDropdown(id) {
+        const $w = $(id);
+        $w.addClass('disabled').removeClass('active');
+        $w.find('.vaz-select-trigger').text($w.find('.vaz-select-trigger').data('default'));
+        $w.next('input[type="hidden"]').val('');
+        $w.find('.vaz-options-list').empty();
+    }
+
+    // 8. Final Search Submission
+    $('#vaz-search-submit').on('click', function() {
+        const mk = $('#vaz-make-select').val();
+        const md = $('#vaz-model-select').val();
+        const yr = $('#vaz-year-select').val();
+
+        if (mk && md && yr) {
+            // Function to create slugs matching WooCommerce standards
+            const slugify = (text) => text.toString().toLowerCase()
+                .replace(/\s+/g, '-')           // Replace spaces with -
+                .replace(/[^\w\-]+/g, '')       // Remove all non-word chars
+                .replace(/\-\-+/g, '-')         // Replace multiple - with single -
+                .trim();
+
+            const finalUrl = `${window.location.origin}/?swoof=1&pa_make=${slugify(mk)}&pa_model=${slugify(md)}&pa_vyear=${yr}`;
+            window.location.href = finalUrl;
+        } else {
+            alert('Please select Make, Model, and Year');
+        }
+    });
+});
+</script>
